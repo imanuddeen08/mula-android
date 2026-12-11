@@ -30,7 +30,31 @@ jobs:
       - name: Extract MULA project
         run: |
           unzip -q MULA-Android-Project.zip -d extracted
+          
+      - name: Fix Java and Kotlin compatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
 
+          p = Path("extracted/MULA-Android/app/build.gradle.kts")
+          s = p.read_text()
+
+          marker = "android {\n"
+          addition = """    compileOptions {
+              sourceCompatibility = JavaVersion.VERSION_17
+              targetCompatibility = JavaVersion.VERSION_17
+          }
+          kotlinOptions {
+              jvmTarget = "17"
+          }
+          """
+
+          if "compileOptions" not in s:
+              s = s.replace(marker, marker + addition, 1)
+
+          p.write_text(s)
+          PY
+          
       - name: Build Android APK
         run: |
           cd extracted/MULA-Android
